@@ -7,88 +7,194 @@
 // them local undo and redo, which move only the chosen extension's own steps
 // (the one edited last, or the one picked in the History panel).
 
+import type { CSSProperties, ReactElement } from "react";
 import { React, api } from "./rt";
-import type { LocalHistoryView } from "./safelight";
+import type { DevelopStoreState, EditSnapshot, LocalHistoryView, RowProps } from "./safelight";
+import { computedKeys, sameLook } from "./same-look";
 
-export const ROW_CLASS = "safelight-edit-actions";
-export const LOCAL_ROW_CLASS = "safelight-edit-local-actions";
-export const BUTTON_CLASS = "safelight-edit-action";
+const GAP = 6;
 
-/** Only the row's layout: the buttons are the kit's. `:where()` keeps it at
- *  zero specificity so a user's own CSS wins. */
-export function editActionsCss(): string {
-  return `
-:where(.${ROW_CLASS}) { display: flex; align-items: center; gap: 0.375rem; padding: 0.5rem; }
-:where(.${LOCAL_ROW_CLASS}) { display: flex; align-items: center; gap: 0.375rem; padding: 0 0.5rem 0.5rem; }
-:where(.${BUTTON_CLASS}) { flex: 1; }
-`;
+// Labels never break inside a button, and the non-breaking space keeps each
+// arrow with its word. Side by side, a row's buttons take equal shares (no
+// minimum width, so a wider label takes from its own padding rather than
+// widening its button). When any row's buttons can't sit side by side at their
+// one-line widths, or a label can't fit inside its share, every row stacks its
+// buttons full width, so the panel keeps one button size and one layout.
+interface Layout {
+  row: Omit<RowProps, "children">;
+  button: CSSProperties;
+  label(row: number, index: number, text: string): ReactElement;
+}
+
+const SIDE_BY_SIDE = {
+  row: { gap: GAP, align: "stretch" },
+  button: { flex: 1, minWidth: 0, whiteSpace: "nowrap" },
+} as const;
+const STACKED = {
+  row: { gap: GAP, align: "stretch", style: { flexDirection: "column" } },
+  button: { whiteSpace: "nowrap" },
+} as const;
+
+/** Labels by row: the global row, then the Local row. */
+type Labels = (HTMLSpanElement | null)[][];
+
+// Core's develop store commits a whole-photo Reset under this label, with no source.
+const CORE_RESET_LABEL = "Reset";
+
+/** Whether a step holds the photo's fresh look as core made it: the Original,
+ *  or core's own Reset. An extension's step of that name holds its own look. */
+function isFreshStep(step: EditSnapshot, index: number): boolean {
+  return index === 0 || (step.label === CORE_RESET_LABEL && !step.source && !step.local);
+}
+
+/** Whether the look shown, and the step it stands on, both match a fresh
+ *  step's, so a Reset would add no step and change nothing. Values worked out
+ *  for the photo (`computed`) don't count: they reach the bag after the step is
+ *  stored, and core's Reset keeps them. */
+function showsFreshLook(s: DevelopStoreState, computed: ReadonlySet<string>): boolean {
+  const shown = s.history[s.historyIndex];
+  if (!shown) return false;
+  const live = { params: s.params, paramBag: s.paramBag };
+  return s.history.some(
+    (step, index) => isFreshStep(step, index) && sameLook(live, step, computed) && sameLook(shown, step, computed),
+  );
 }
 
 export function EditActionsPanel() {
-  const { Button } = api.ui;
+  const { Button, Stack, Row } = api.ui;
   const useDevelopStore = api.stores.useDevelopStore;
   const reset = useDevelopStore((s) => s.reset);
   const undo = useDevelopStore((s) => s.undo);
   const redo = useDevelopStore((s) => s.redo);
   const historyIndex = useDevelopStore((s) => s.historyIndex);
   const historyLength = useDevelopStore((s) => s.history.length);
+  const stages = api.registry.use((s) => s.processingStages);
+  const computed = React.useMemo(() => computedKeys(stages), [stages]);
+  const showsFresh = useDevelopStore((s) => showsFreshLook(s, computed));
+  const olderProcessing = api.develop.useOlderProcessing();
+  const labels = React.useRef<Labels>([[], []]);
+  const fit = useStacked(labels) ? STACKED : SIDE_BY_SIDE;
+  const layout: Layout = {
+    ...fit,
+    label: (row, index, text) => (
+      <span
+        ref={(el) => {
+          labels.current[row][index] = el;
+        }}
+      >
+        {text}
+      </span>
+    ),
+  };
 
   const canUndo = historyIndex > 0;
   const canRedo = historyIndex < historyLength - 1;
+  // A fresh step holds the fresh look at the version it was made at, so a
+  // Reset on that look changes nothing unless it updates the processing.
+  const canReset = historyIndex >= 0 && (!showsFresh || olderProcessing);
 
   return (
-    <div>
-      <div className={ROW_CLASS}>
-        <Button size="sm" className={BUTTON_CLASS} onClick={undo} disabled={!canUndo} title="Undo">
-          {"↩"} Undo
+    <Stack gap={8} style={{ padding: "0.75rem" }}>
+      <Row {...layout.row}>
+        <Button size="sm" style={layout.button} onClick={undo} disabled={!canUndo} title="Undo">
+          {layout.label(0, 0, "↩\u00a0Undo")}
         </Button>
-        <Button size="sm" className={BUTTON_CLASS} onClick={redo} disabled={!canRedo} title="Redo">
-          {"↪"} Redo
+        <Button size="sm" style={layout.button} onClick={redo} disabled={!canRedo} title="Redo">
+          {layout.label(0, 1, "↪\u00a0Redo")}
         </Button>
-        <Button size="sm" className={BUTTON_CLASS} onClick={reset} title="Reset all edits">
-          Reset
+        <Button size="sm" style={layout.button} onClick={reset} disabled={!canReset} title="Reset all edits">
+          {layout.label(0, 2, "Reset")}
         </Button>
-      </div>
-      <LocalActions />
-    </div>
+      </Row>
+      <LocalActions layout={layout} />
+    </Stack>
   );
 }
 
-const NO_LOCAL = "Undo the last change of the extension edited last, keeping every other tool's edits";
+/** Whether every row fits side by side, watching the dock's width and the
+ *  labels' (Larger text resizes them). Until the dock lays the panel out, it
+ *  keeps what it had. */
+function useStacked(labels: { readonly current: Labels }): boolean {
+  const [stacked, setStacked] = React.useState(false);
+  React.useLayoutEffect(() => {
+    const measure = () => {
+      const fits = labels.current.map(rowFits);
+      if (!fits.includes(null)) setStacked(fits.includes(false));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    for (const label of labels.current.flat()) {
+      if (!label) continue;
+      observer.observe(label);
+      const row = label.parentElement?.parentElement;
+      if (row) observer.observe(row);
+    }
+    return () => observer.disconnect();
+  }, [labels]);
+  return stacked;
+}
 
-/** Local undo and redo for the chosen extension. */
-function LocalActions() {
-  const { Button } = api.ui;
+/** Whether a row's buttons fit side by side in equal shares with one-line
+ *  labels: all of them with their padding, and each label inside its share's
+ *  borders. Null while the dock is hidden. A kit row holds its buttons
+ *  directly, and each button holds its label. */
+function rowFits(row: (HTMLSpanElement | null)[]): boolean | null {
+  const width = row[0]?.parentElement?.parentElement?.getBoundingClientRect().width ?? 0;
+  if (width === 0) return null;
+  const gaps = GAP * (row.length - 1);
+  const share = (width - gaps) / row.length;
+  let needed = gaps;
+  for (const label of row) {
+    const button = label?.parentElement;
+    if (!label || !button) return null;
+    const box = getComputedStyle(button);
+    const bare = label.getBoundingClientRect().width + px(box.borderLeftWidth) + px(box.borderRightWidth);
+    if (bare > share) return false;
+    needed += bare + px(box.paddingLeft) + px(box.paddingRight);
+  }
+  return needed <= width;
+}
+
+const px = (value: string) => parseFloat(value) || 0;
+
+const NO_LOCAL = {
+  undo: "Undo the last change of the extension edited last, keeping every other tool's edits",
+  redo: "Redo the last change Local undo took back, keeping every other tool's edits",
+} as const;
+
+function LocalActions({ layout }: { layout: Layout }) {
+  const { Button, Row } = api.ui;
   const localUndo = api.stores.useDevelopStore((s) => s.localUndo);
   const localRedo = api.stores.useDevelopStore((s) => s.localRedo);
   const local = api.develop.useLocalHistory(api.develop.useChosenHistorySource());
   const undone = local?.steps[local.cursor];
   const redone = local?.steps[local.cursor + 1];
   return (
-    <div className={LOCAL_ROW_CLASS}>
+    <Row {...layout.row}>
       <Button
         size="sm"
-        className={BUTTON_CLASS}
+        style={layout.button}
         onClick={() => local && void localUndo(local.source)}
         disabled={!undone}
         title={tip(local, undone && `Undo ${undone.label}`, "undo")}
       >
-        {"↩"} Local undo
+        {layout.label(1, 0, "↩\u00a0Local undo")}
       </Button>
       <Button
         size="sm"
-        className={BUTTON_CLASS}
+        style={layout.button}
         onClick={() => local && void localRedo(local.source)}
         disabled={!redone}
         title={tip(local, redone && `Redo ${redone.label}`, "redo")}
       >
-        {"↪"} Local redo
+        {layout.label(1, 1, "↪\u00a0Local redo")}
       </Button>
-    </div>
+    </Row>
   );
 }
 
 function tip(local: LocalHistoryView | null, action: string | undefined, verb: "undo" | "redo"): string {
-  if (!local) return NO_LOCAL;
+  if (!local) return NO_LOCAL[verb];
   return action ? `${action} in ${local.name} only` : `Nothing of ${local.name}'s to ${verb}`;
 }

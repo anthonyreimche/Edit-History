@@ -6,7 +6,13 @@ editing.
 - **Undo / Redo:** step back and forward through the photo's edit history.
   Each is greyed out when there is no step to move to.
 - **Reset:** start the photo over at its defaults. The reset is a history
-  step of its own, so Undo brings the edit back.
+  step of its own, so Undo brings the edit back. It is greyed out while the
+  photo already looks as it did at its Original or a Reset, unless the photo
+  needs updating to the current processing. Values an extension works out for
+  each photo and marks as worked out, such as a lens profile's corrections,
+  don't count: a Reset keeps them. Values an extension works out without
+  marking them count as edits, so Reset can stay lit where it changes nothing
+  you can see.
 - **Local undo / Local redo:** take back or bring forward only the last
   change of one extension, keeping every other tool's edits. It is the
   extension you edited last, or the one picked on the History panel's Local

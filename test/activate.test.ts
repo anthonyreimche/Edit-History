@@ -1,10 +1,10 @@
 // What activate() registers: the Edit panel under core's old panel id, title
-// and dock spot (so saved layouts keep it), its dock-header reset, and the
-// stylesheet that gives it core's look.
+// and dock spot (so saved layouts keep it) and its dock-header reset. The kit's
+// Row and Stack lay it out, so it registers no stylesheet.
 
 import { describe, expect, it } from "vitest";
-import { BUTTON_CLASS, EditActionsPanel, ROW_CLASS } from "../src/EditActionsPanel";
-import { PANEL_ID, STYLESHEET_ID, activate } from "../src/index";
+import { EditActionsPanel } from "../src/EditActionsPanel";
+import { PANEL_ID, activate } from "../src/index";
 import { fakeApi } from "./support/fake-api";
 
 describe("activate", () => {
@@ -31,21 +31,9 @@ describe("activate", () => {
     expect(rig.develop.getState().history.map((s) => s.label)).toEqual(["Step 0", "Step 1", "Reset"]);
   });
 
-  it("registers one stylesheet for the panel's layout and leaves colour to the kit buttons", () => {
+  it("registers no stylesheet: the kit's Row, Stack and Button give the panel its look", () => {
     const rig = fakeApi();
     activate(rig.api);
-    expect(rig.stylesheets.map((s) => s.id)).toEqual([STYLESHEET_ID]);
-    const css = rig.stylesheets[0].css;
-    expect(css).toContain(`:where(.${ROW_CLASS}) {`);
-    expect(css).toContain(`:where(.${BUTTON_CLASS}) {`);
-    expect(css).not.toContain("color");
-  });
-
-  it("keeps the button rules at zero specificity, below any stylesheet that restyles buttons", () => {
-    const rig = fakeApi();
-    activate(rig.api);
-    const rules = rig.stylesheets[0].css.split("\n").filter((line) => line.includes(BUTTON_CLASS));
-    const plain = rules.filter((line) => !line.includes(":where("));
-    expect(plain).toEqual([]);
+    expect(rig.stylesheets).toEqual([]);
   });
 });
