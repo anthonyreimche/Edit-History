@@ -156,7 +156,7 @@ function S({ layout: n }) {
 	}, n.label(1, 1, "↪\xA0Local redo")));
 }
 function C(e, t, n) {
-	return e ? t ? `${t} in ${e.name} only` : `Nothing of ${e.name}'s to ${n}` : x[n];
+	return e ? t ? `${t} in ${e.name} only` : `Nothing to ${n} in ${e.name}` : x[n];
 }
 //#endregion
 //#region src/index.tsx

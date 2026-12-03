@@ -196,5 +196,5 @@ function LocalActions({ layout }: { layout: Layout }) {
 
 function tip(local: LocalHistoryView | null, action: string | undefined, verb: "undo" | "redo"): string {
   if (!local) return NO_LOCAL[verb];
-  return action ? `${action} in ${local.name} only` : `Nothing of ${local.name}'s to ${verb}`;
+  return action ? `${action} in ${local.name} only` : `Nothing to ${verb} in ${local.name}`;
 }

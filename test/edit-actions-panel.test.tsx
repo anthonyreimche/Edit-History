@@ -316,7 +316,9 @@ describe("local undo and redo", () => {
     expect(localUndo().title).toBe("Undo Exposure in Basic only");
     expect(localRedo().title).toBe("Redo Contrast in Basic only");
     act(() => rig.local.setState({ local: BASIC }));
-    expect(localRedo().title).toBe("Nothing of Basic's to redo");
+    expect(localRedo().title).toBe("Nothing to redo in Basic");
+    act(() => rig.local.setState({ local: { ...BASIC, cursor: -1 } }));
+    expect(localUndo().title).toBe("Nothing to undo in Basic");
   });
 
   it("calls core's local undo and redo for the chosen extension", () => {
