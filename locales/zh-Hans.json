@@ -1,0 +1,15 @@
+{
+  "Edit": "编辑",
+  "Undo": "撤销",
+  "Redo": "重做",
+  "Reset": "重置",
+  "Reset all edits": "重置所有编辑",
+  "Local undo": "局部撤销",
+  "Local redo": "局部重做",
+  "Undo the last change of the extension edited last, keeping every other tool's edits": "撤销最后编辑的扩展的最近一次更改，保留其他所有工具的编辑",
+  "Redo the last change Local undo took back, keeping every other tool's edits": "重做“局部撤销”撤回的最近一次更改，保留其他所有工具的编辑",
+  "Undo {step} in {extension} only": "仅在{extension}中撤销{step}",
+  "Redo {step} in {extension} only": "仅在{extension}中重做{step}",
+  "Nothing to undo in {extension}": "{extension}中没有可撤销的更改",
+  "Nothing to redo in {extension}": "{extension}中没有可重做的更改"
+}

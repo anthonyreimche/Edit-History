@@ -1,0 +1,15 @@
+{
+  "Edit": "編輯",
+  "Undo": "復原",
+  "Redo": "重做",
+  "Reset": "重設",
+  "Reset all edits": "重設所有編輯",
+  "Local undo": "局部復原",
+  "Local redo": "局部重做",
+  "Undo the last change of the extension edited last, keeping every other tool's edits": "復原最後編輯之擴充功能的最近一次變更，保留其他所有工具的編輯",
+  "Redo the last change Local undo took back, keeping every other tool's edits": "重做「局部復原」撤回的最近一次變更，保留其他所有工具的編輯",
+  "Undo {step} in {extension} only": "僅在{extension}中復原{step}",
+  "Redo {step} in {extension} only": "僅在{extension}中重做{step}",
+  "Nothing to undo in {extension}": "{extension}中沒有可復原的變更",
+  "Nothing to redo in {extension}": "{extension}中沒有可重做的變更"
+}

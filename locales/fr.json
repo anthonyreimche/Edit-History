@@ -1,0 +1,15 @@
+{
+  "Edit": "Retouche",
+  "Undo": "Annuler",
+  "Redo": "Rétablir",
+  "Reset": "Réinitialiser",
+  "Reset all edits": "Réinitialiser toutes les retouches",
+  "Local undo": "Annulation locale",
+  "Local redo": "Rétablissement local",
+  "Undo the last change of the extension edited last, keeping every other tool's edits": "Annule la dernière modification de l'extension modifiée en dernier, en conservant les retouches de tous les autres outils",
+  "Redo the last change Local undo took back, keeping every other tool's edits": "Rétablit la dernière modification reprise par « Annulation locale », en conservant les retouches de tous les autres outils",
+  "Undo {step} in {extension} only": "Annuler {step} dans {extension} uniquement",
+  "Redo {step} in {extension} only": "Rétablir {step} dans {extension} uniquement",
+  "Nothing to undo in {extension}": "Rien à annuler dans {extension}",
+  "Nothing to redo in {extension}": "Rien à rétablir dans {extension}"
+}

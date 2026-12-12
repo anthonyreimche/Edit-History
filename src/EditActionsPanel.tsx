@@ -72,6 +72,7 @@ export function EditActionsPanel() {
   const computed = React.useMemo(() => computedKeys(stages), [stages]);
   const showsFresh = useDevelopStore((s) => showsFreshLook(s, computed));
   const olderProcessing = api.develop.useOlderProcessing();
+  const t = api.i18n.useT();
   const labels = React.useRef<Labels>([[], []]);
   const fit = useStacked(labels) ? STACKED : SIDE_BY_SIDE;
   const layout: Layout = {
@@ -96,14 +97,14 @@ export function EditActionsPanel() {
   return (
     <Stack gap={8} style={{ padding: "0.75rem" }}>
       <Row {...layout.row}>
-        <Button size="sm" style={layout.button} onClick={undo} disabled={!canUndo} title="Undo">
-          {layout.label(0, 0, "↩\u00a0Undo")}
+        <Button size="sm" style={layout.button} onClick={undo} disabled={!canUndo} title={t("Undo")}>
+          {layout.label(0, 0, `↩\u00a0${t("Undo")}`)}
         </Button>
-        <Button size="sm" style={layout.button} onClick={redo} disabled={!canRedo} title="Redo">
-          {layout.label(0, 1, "↪\u00a0Redo")}
+        <Button size="sm" style={layout.button} onClick={redo} disabled={!canRedo} title={t("Redo")}>
+          {layout.label(0, 1, `↪\u00a0${t("Redo")}`)}
         </Button>
-        <Button size="sm" style={layout.button} onClick={reset} disabled={!canReset} title="Reset all edits">
-          {layout.label(0, 2, "Reset")}
+        <Button size="sm" style={layout.button} onClick={reset} disabled={!canReset} title={t("Reset all edits")}>
+          {layout.label(0, 2, t("Reset"))}
         </Button>
       </Row>
       <LocalActions layout={layout} />
@@ -158,9 +159,19 @@ function rowFits(row: (HTMLSpanElement | null)[]): boolean | null {
 
 const px = (value: string) => parseFloat(value) || 0;
 
+type Translate = ReturnType<typeof api.i18n.useT>;
+
 const NO_LOCAL = {
   undo: "Undo the last change of the extension edited last, keeping every other tool's edits",
   redo: "Redo the last change Local undo took back, keeping every other tool's edits",
+} as const;
+const LOCAL_STEP = {
+  undo: "Undo {step} in {extension} only",
+  redo: "Redo {step} in {extension} only",
+} as const;
+const NOTHING_LOCAL = {
+  undo: "Nothing to undo in {extension}",
+  redo: "Nothing to redo in {extension}",
 } as const;
 
 function LocalActions({ layout }: { layout: Layout }) {
@@ -168,6 +179,7 @@ function LocalActions({ layout }: { layout: Layout }) {
   const localUndo = api.stores.useDevelopStore((s) => s.localUndo);
   const localRedo = api.stores.useDevelopStore((s) => s.localRedo);
   const local = api.develop.useLocalHistory(api.develop.useChosenHistorySource());
+  const t = api.i18n.useT();
   const undone = local?.steps[local.cursor];
   const redone = local?.steps[local.cursor + 1];
   return (
@@ -177,24 +189,26 @@ function LocalActions({ layout }: { layout: Layout }) {
         style={layout.button}
         onClick={() => local && void localUndo(local.source)}
         disabled={!undone}
-        title={tip(local, undone && `Undo ${undone.label}`, "undo")}
+        title={tip(t, local, undone?.label, "undo")}
       >
-        {layout.label(1, 0, "↩\u00a0Local undo")}
+        {layout.label(1, 0, `↩\u00a0${t("Local undo")}`)}
       </Button>
       <Button
         size="sm"
         style={layout.button}
         onClick={() => local && void localRedo(local.source)}
         disabled={!redone}
-        title={tip(local, redone && `Redo ${redone.label}`, "redo")}
+        title={tip(t, local, redone?.label, "redo")}
       >
-        {layout.label(1, 1, "↪\u00a0Local redo")}
+        {layout.label(1, 1, `↪\u00a0${t("Local redo")}`)}
       </Button>
     </Row>
   );
 }
 
-function tip(local: LocalHistoryView | null, action: string | undefined, verb: "undo" | "redo"): string {
-  if (!local) return NO_LOCAL[verb];
-  return action ? `${action} in ${local.name} only` : `Nothing to ${verb} in ${local.name}`;
+// The step's name stays English: it is saved with the edit.
+function tip(t: Translate, local: LocalHistoryView | null, step: string | undefined, verb: "undo" | "redo"): string {
+  if (!local) return t(NO_LOCAL[verb]);
+  const extension = local.name;
+  return step ? t(LOCAL_STEP[verb], { step, extension }) : t(NOTHING_LOCAL[verb], { extension });
 }

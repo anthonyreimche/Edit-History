@@ -1,0 +1,15 @@
+{
+  "Edit": "Bearbeitung",
+  "Undo": "Rückgängig",
+  "Redo": "Wiederholen",
+  "Reset": "Zurücksetzen",
+  "Reset all edits": "Alle Bearbeitungen zurücksetzen",
+  "Local undo": "Lokal rückgängig",
+  "Local redo": "Lokal wiederholen",
+  "Undo the last change of the extension edited last, keeping every other tool's edits": "Macht die letzte Änderung der zuletzt bearbeiteten Erweiterung rückgängig und behält die Bearbeitungen aller anderen Werkzeuge bei",
+  "Redo the last change Local undo took back, keeping every other tool's edits": "Stellt die letzte mit „Lokal rückgängig“ zurückgenommene Änderung wieder her und behält die Bearbeitungen aller anderen Werkzeuge bei",
+  "Undo {step} in {extension} only": "{step} nur in {extension} rückgängig machen",
+  "Redo {step} in {extension} only": "{step} nur in {extension} wiederholen",
+  "Nothing to undo in {extension}": "In {extension} gibt es nichts rückgängig zu machen",
+  "Nothing to redo in {extension}": "In {extension} gibt es nichts zu wiederholen"
+}

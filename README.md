@@ -24,6 +24,10 @@ Right-clicking the panel's header offers the same reset.
 Until Safelight 3.2.0 this panel was built in. It keeps the built-in panel's
 id (`core.edit`), so layouts saved before then keep it where it was.
 
+## Languages
+
+From 1.2.0, on Safelight 3.2.11 or newer, the panel follows Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. The history steps named in Local undo's and Local redo's tooltips stay in English, because they are saved with the edit.
+
 ## Development
 
 ```bash

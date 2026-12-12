@@ -60,7 +60,13 @@ export interface Rig {
   registry: StoreApi<RegistryState>;
   panels: PanelContribution[];
   stylesheets: StylesheetContribution[];
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 
 /** The look core's reset() gives the stand-in photo. */
 export const FRESH = { exposure: 0, contrast: 0, processVersion: 3 } as const;
@@ -92,7 +98,8 @@ const split = (bag: Readonly<Record<string, unknown>>, computed: Set<string>, ke
  *  `history`; step 0 holds the fresh look and step i an Exposure of i. The
  *  store shows the look of the step it stands on. With no steps, no photo is
  *  open: an empty history at index -1, as core starts. `olderProcessing` is
- *  whether the photo is stored at an older process version than core's. */
+ *  whether the photo is stored at an older process version than core's.
+ *  `messages` translates keys into `language`. */
 export function fakeApi({
   steps = 0,
   history = Array.from({ length: steps }, (_, i) => snapshot(`Step ${i}`, { ...FRESH, exposure: i })),
@@ -100,6 +107,8 @@ export function fakeApi({
   local = null,
   olderProcessing = false,
   stages = {},
+  language = "en",
+  messages = {},
 }: {
   steps?: number;
   history?: EditSnapshot[];
@@ -107,7 +116,14 @@ export function fakeApi({
   local?: LocalHistoryView | null;
   olderProcessing?: boolean;
   stages?: Record<string, RegisteredProcessingStage>;
+  language?: string;
+  messages?: Record<string, string>;
 } = {}): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const registry = create<RegistryState>()(() => ({ processingStages: stages }));
   const calls: DevelopAction[] = [];
   const chosen = create<{ local: LocalHistoryView | null }>()(() => ({ local }));
@@ -152,6 +168,13 @@ export function fakeApi({
     registerPanel: (c) => void panels.push(c),
     registerStylesheet: (c) => void stylesheets.push(c),
     ui: { Button, Stack, Row },
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
     stores: { useDevelopStore: develop },
     registry: { use: (selector) => registry(selector) },
     develop: {
@@ -164,5 +187,5 @@ export function fakeApi({
     },
   };
   const show = (index: number) => develop.setState((s) => ({ historyIndex: index, ...lookOf(s.history[index]) }));
-  return { api, develop, show, calls, local: chosen, registry, panels, stylesheets };
+  return { api, develop, show, calls, local: chosen, registry, panels, stylesheets, asked };
 }

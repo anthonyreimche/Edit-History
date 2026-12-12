@@ -75,34 +75,34 @@ function g(e, t) {
 	return e.history.some((e, a) => h(e, a) && i(r, e, t) && i(n, e, t));
 }
 function _() {
-	let { Button: n, Stack: i, Row: a } = t.ui, o = t.stores.useDevelopStore, s = o((e) => e.reset), c = o((e) => e.undo), l = o((e) => e.redo), u = o((e) => e.historyIndex), d = o((e) => e.history.length), m = t.registry.use((e) => e.processingStages), h = e.useMemo(() => r(m), [m]), _ = o((e) => g(e, h)), y = t.develop.useOlderProcessing(), b = e.useRef([[], []]), x = {
-		...v(b) ? p : f,
+	let { Button: n, Stack: i, Row: a } = t.ui, o = t.stores.useDevelopStore, s = o((e) => e.reset), c = o((e) => e.undo), l = o((e) => e.redo), u = o((e) => e.historyIndex), d = o((e) => e.history.length), m = t.registry.use((e) => e.processingStages), h = e.useMemo(() => r(m), [m]), _ = o((e) => g(e, h)), y = t.develop.useOlderProcessing(), b = t.i18n.useT(), x = e.useRef([[], []]), S = {
+		...v(x) ? p : f,
 		label: (t, n, r) => /* @__PURE__ */ e.createElement("span", { ref: (e) => {
-			b.current[t][n] = e;
+			x.current[t][n] = e;
 		} }, r)
-	}, C = u > 0, w = u < d - 1, T = u >= 0 && (!_ || y);
+	}, C = u > 0, T = u < d - 1, E = u >= 0 && (!_ || y);
 	return /* @__PURE__ */ e.createElement(i, {
 		gap: 8,
 		style: { padding: "0.75rem" }
-	}, /* @__PURE__ */ e.createElement(a, x.row, /* @__PURE__ */ e.createElement(n, {
+	}, /* @__PURE__ */ e.createElement(a, S.row, /* @__PURE__ */ e.createElement(n, {
 		size: "sm",
-		style: x.button,
+		style: S.button,
 		onClick: c,
 		disabled: !C,
-		title: "Undo"
-	}, x.label(0, 0, "↩\xA0Undo")), /* @__PURE__ */ e.createElement(n, {
+		title: b("Undo")
+	}, S.label(0, 0, `↩\u00a0${b("Undo")}`)), /* @__PURE__ */ e.createElement(n, {
 		size: "sm",
-		style: x.button,
+		style: S.button,
 		onClick: l,
-		disabled: !w,
-		title: "Redo"
-	}, x.label(0, 1, "↪\xA0Redo")), /* @__PURE__ */ e.createElement(n, {
-		size: "sm",
-		style: x.button,
-		onClick: s,
 		disabled: !T,
-		title: "Reset all edits"
-	}, x.label(0, 2, "Reset"))), /* @__PURE__ */ e.createElement(S, { layout: x }));
+		title: b("Redo")
+	}, S.label(0, 1, `↪\u00a0${b("Redo")}`)), /* @__PURE__ */ e.createElement(n, {
+		size: "sm",
+		style: S.button,
+		onClick: s,
+		disabled: !E,
+		title: b("Reset all edits")
+	}, S.label(0, 2, b("Reset")))), /* @__PURE__ */ e.createElement(w, { layout: S }));
 }
 function v(t) {
 	let [n, r] = e.useState(!1);
@@ -138,32 +138,43 @@ function y(e) {
 var b = (e) => parseFloat(e) || 0, x = {
 	undo: "Undo the last change of the extension edited last, keeping every other tool's edits",
 	redo: "Redo the last change Local undo took back, keeping every other tool's edits"
+}, S = {
+	undo: "Undo {step} in {extension} only",
+	redo: "Redo {step} in {extension} only"
+}, C = {
+	undo: "Nothing to undo in {extension}",
+	redo: "Nothing to redo in {extension}"
 };
-function S({ layout: n }) {
-	let { Button: r, Row: i } = t.ui, a = t.stores.useDevelopStore((e) => e.localUndo), o = t.stores.useDevelopStore((e) => e.localRedo), s = t.develop.useLocalHistory(t.develop.useChosenHistorySource()), c = s?.steps[s.cursor], l = s?.steps[s.cursor + 1];
+function w({ layout: n }) {
+	let { Button: r, Row: i } = t.ui, a = t.stores.useDevelopStore((e) => e.localUndo), o = t.stores.useDevelopStore((e) => e.localRedo), s = t.develop.useLocalHistory(t.develop.useChosenHistorySource()), c = t.i18n.useT(), l = s?.steps[s.cursor], u = s?.steps[s.cursor + 1];
 	return /* @__PURE__ */ e.createElement(i, n.row, /* @__PURE__ */ e.createElement(r, {
 		size: "sm",
 		style: n.button,
 		onClick: () => s && void a(s.source),
-		disabled: !c,
-		title: C(s, c && `Undo ${c.label}`, "undo")
-	}, n.label(1, 0, "↩\xA0Local undo")), /* @__PURE__ */ e.createElement(r, {
+		disabled: !l,
+		title: T(c, s, l?.label, "undo")
+	}, n.label(1, 0, `↩\u00a0${c("Local undo")}`)), /* @__PURE__ */ e.createElement(r, {
 		size: "sm",
 		style: n.button,
 		onClick: () => s && void o(s.source),
-		disabled: !l,
-		title: C(s, l && `Redo ${l.label}`, "redo")
-	}, n.label(1, 1, "↪\xA0Local redo")));
+		disabled: !u,
+		title: T(c, s, u?.label, "redo")
+	}, n.label(1, 1, `↪\u00a0${c("Local redo")}`)));
 }
-function C(e, t, n) {
-	return e ? t ? `${t} in ${e.name} only` : `Nothing to ${n} in ${e.name}` : x[n];
+function T(e, t, n, r) {
+	if (!t) return e(x[r]);
+	let i = t.name;
+	return n ? e(S[r], {
+		step: n,
+		extension: i
+	}) : e(C[r], { extension: i });
 }
 //#endregion
 //#region src/index.tsx
-var w = "core.edit";
-function T(e) {
+var E = "core.edit";
+function D(e) {
 	n(e), e.registerPanel({
-		id: w,
+		id: E,
 		title: "Edit",
 		component: _,
 		defaultDock: {
@@ -178,6 +189,6 @@ function T(e) {
 	});
 }
 //#endregion
-export { w as PANEL_ID, T as activate };
+export { E as PANEL_ID, D as activate };
 
 //# sourceMappingURL=index.js.map
