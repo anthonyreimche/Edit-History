@@ -45,22 +45,39 @@ function u(e) {
 //#endregion
 //#region src/EditActionsPanel.tsx
 var d = 6, f = {
-	row: {
-		gap: d,
-		align: "stretch"
-	},
-	button: {
-		flex: 1,
-		minWidth: 0,
-		whiteSpace: "nowrap"
-	}
+	flex: 1,
+	minWidth: 0,
+	whiteSpace: "nowrap"
 }, p = {
-	row: {
-		gap: d,
-		align: "stretch",
-		style: { flexDirection: "column" }
+	side: {
+		row: {
+			gap: d,
+			align: "stretch"
+		},
+		button: f,
+		reset: f
 	},
-	button: { whiteSpace: "nowrap" }
+	resetBelow: {
+		row: {
+			gap: d,
+			align: "stretch",
+			wrap: !0
+		},
+		button: f,
+		reset: {
+			flexBasis: "100%",
+			whiteSpace: "nowrap"
+		}
+	},
+	stacked: {
+		row: {
+			gap: d,
+			align: "stretch",
+			style: { flexDirection: "column" }
+		},
+		button: { whiteSpace: "nowrap" },
+		reset: { whiteSpace: "nowrap" }
+	}
 }, m = "Reset";
 function h(e, t) {
 	return t === 0 || e.label === m && !e.source && !e.local;
@@ -75,41 +92,41 @@ function g(e, t) {
 	return e.history.some((e, a) => h(e, a) && i(r, e, t) && i(n, e, t));
 }
 function _() {
-	let { Button: n, Stack: i, Row: a } = t.ui, o = t.stores.useDevelopStore, s = o((e) => e.reset), c = o((e) => e.undo), l = o((e) => e.redo), u = o((e) => e.historyIndex), d = o((e) => e.history.length), m = t.registry.use((e) => e.processingStages), h = e.useMemo(() => r(m), [m]), _ = o((e) => g(e, h)), y = t.develop.useOlderProcessing(), b = t.i18n.useT(), x = e.useRef([[], []]), S = {
-		...v(x) ? p : f,
+	let { Button: n, Stack: i, Row: a } = t.ui, o = t.stores.useDevelopStore, s = o((e) => e.reset), c = o((e) => e.undo), l = o((e) => e.redo), u = o((e) => e.historyIndex), d = o((e) => e.history.length), f = t.registry.use((e) => e.processingStages), m = e.useMemo(() => r(f), [f]), h = o((e) => g(e, m)), _ = t.develop.useOlderProcessing(), y = t.i18n.useT(), b = e.useRef([[], []]), x = {
+		...p[v(b)],
 		label: (t, n, r) => /* @__PURE__ */ e.createElement("span", { ref: (e) => {
-			x.current[t][n] = e;
+			b.current[t][n] = e;
 		} }, r)
-	}, C = u > 0, T = u < d - 1, E = u >= 0 && (!_ || y);
+	}, S = u > 0, C = u < d - 1, T = u >= 0 && (!h || _);
 	return /* @__PURE__ */ e.createElement(i, {
 		gap: 8,
 		style: { padding: "0.75rem" }
-	}, /* @__PURE__ */ e.createElement(a, S.row, /* @__PURE__ */ e.createElement(n, {
+	}, /* @__PURE__ */ e.createElement(a, x.row, /* @__PURE__ */ e.createElement(n, {
 		size: "sm",
-		style: S.button,
+		style: x.button,
 		onClick: c,
-		disabled: !C,
-		title: b("Undo")
-	}, S.label(0, 0, `↩\u00a0${b("Undo")}`)), /* @__PURE__ */ e.createElement(n, {
+		disabled: !S,
+		title: y("Undo")
+	}, x.label(0, 0, `↩\u00a0${y("Undo")}`)), /* @__PURE__ */ e.createElement(n, {
 		size: "sm",
-		style: S.button,
+		style: x.button,
 		onClick: l,
-		disabled: !T,
-		title: b("Redo")
-	}, S.label(0, 1, `↪\u00a0${b("Redo")}`)), /* @__PURE__ */ e.createElement(n, {
+		disabled: !C,
+		title: y("Redo")
+	}, x.label(0, 1, `↪\u00a0${y("Redo")}`)), /* @__PURE__ */ e.createElement(n, {
 		size: "sm",
-		style: S.button,
+		style: x.reset,
 		onClick: s,
-		disabled: !E,
-		title: b("Reset all edits")
-	}, S.label(0, 2, b("Reset")))), /* @__PURE__ */ e.createElement(w, { layout: S }));
+		disabled: !T,
+		title: y("Reset all edits")
+	}, x.label(0, 2, y("Reset")))), /* @__PURE__ */ e.createElement(w, { layout: x }));
 }
 function v(t) {
-	let [n, r] = e.useState(!1);
+	let [n, r] = e.useState("side");
 	return e.useLayoutEffect(() => {
 		let e = () => {
-			let e = t.current.map(y);
-			e.includes(null) || r(e.includes(!1));
+			let [e, n] = t.current, i = y(e), a = y(e.slice(0, 2)), o = y(n);
+			i !== null && a !== null && o !== null && r(o ? i ? "side" : a ? "resetBelow" : "stacked" : "stacked");
 		};
 		if (e(), typeof ResizeObserver > "u") return;
 		let n = new ResizeObserver(e);

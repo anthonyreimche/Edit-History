@@ -417,9 +417,27 @@ describe("narrow docks", () => {
 
   it("stacks when one label wouldn't fit inside its equal share, though the row's labels fit in total", () => {
     content = 165;
-    text = { ...NORMAL, [`↩${NBSP}Undo`]: 52, [`↪${NBSP}Redo`]: 30, Reset: 20 };
+    text = { ...NORMAL, [`↩${NBSP}Undo`]: 80, [`↪${NBSP}Redo`]: 10, Reset: 10 };
     mount({ steps: 2, local: BASIC });
     expect(directions()).toEqual(["column", "column"]);
+  });
+
+  // German's label widths at the default dock: the three don't fit side by side
+  // (270 of 256 px with padding) but Undo and Redo do, and so does the Local row.
+  it("puts Reset on its own full-width line below Undo and Redo when only the three don't fit", () => {
+    text = {
+      [`↩${NBSP}Undo`]: 71,
+      [`↪${NBSP}Redo`]: 75,
+      Reset: 64,
+      [`↩${NBSP}Local undo`]: 96,
+      [`↪${NBSP}Local redo`]: 102,
+    };
+    mount({ steps: 2, local: BASIC });
+    expect(directions()).toEqual(["row", "row"]);
+    expect(rows()[0].style.flexWrap).toBe("wrap");
+    const [undo, redo, reset, ...local] = buttons();
+    expect([undo, redo, ...local].map((b) => b.style.flex)).toEqual(Array(4).fill("1 1 0%"));
+    expect([reset.style.flexBasis, reset.style.whiteSpace]).toEqual(["100%", "nowrap"]);
   });
 
   it("stacks every button full width when a row's one-line labels don't fit side by side", () => {

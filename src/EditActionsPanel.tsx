@@ -17,23 +17,36 @@ const GAP = 6;
 // Labels never break inside a button, and the non-breaking space keeps each
 // arrow with its word. Side by side, a row's buttons take equal shares (no
 // minimum width, so a wider label takes from its own padding rather than
-// widening its button). When any row's buttons can't sit side by side at their
-// one-line widths, or a label can't fit inside its share, every row stacks its
-// buttons full width, so the panel keeps one button size and one layout.
+// widening its button). When Undo, Redo and Reset can't sit side by side at
+// their one-line widths but Undo and Redo can, as in German, Reset drops to a
+// full-width line of its own beneath them. When any pair still can't, or a
+// label can't fit inside its share, every row stacks its buttons full width,
+// so the panel keeps one button size and one layout.
 interface Layout {
   row: Omit<RowProps, "children">;
   button: CSSProperties;
+  reset: CSSProperties;
   label(row: number, index: number, text: string): ReactElement;
 }
 
+const SHARE = { flex: 1, minWidth: 0, whiteSpace: "nowrap" } as const;
 const SIDE_BY_SIDE = {
   row: { gap: GAP, align: "stretch" },
-  button: { flex: 1, minWidth: 0, whiteSpace: "nowrap" },
+  button: SHARE,
+  reset: SHARE,
+} as const;
+const RESET_BELOW = {
+  row: { gap: GAP, align: "stretch", wrap: true },
+  button: SHARE,
+  reset: { flexBasis: "100%", whiteSpace: "nowrap" },
 } as const;
 const STACKED = {
   row: { gap: GAP, align: "stretch", style: { flexDirection: "column" } },
   button: { whiteSpace: "nowrap" },
+  reset: { whiteSpace: "nowrap" },
 } as const;
+const LAYOUTS = { side: SIDE_BY_SIDE, resetBelow: RESET_BELOW, stacked: STACKED } as const;
+type Fit = keyof typeof LAYOUTS;
 
 /** Labels by row: the global row, then the Local row. */
 type Labels = (HTMLSpanElement | null)[][];
@@ -74,9 +87,8 @@ export function EditActionsPanel() {
   const olderProcessing = api.develop.useOlderProcessing();
   const t = api.i18n.useT();
   const labels = React.useRef<Labels>([[], []]);
-  const fit = useStacked(labels) ? STACKED : SIDE_BY_SIDE;
   const layout: Layout = {
-    ...fit,
+    ...LAYOUTS[useFit(labels)],
     label: (row, index, text) => (
       <span
         ref={(el) => {
@@ -103,7 +115,7 @@ export function EditActionsPanel() {
         <Button size="sm" style={layout.button} onClick={redo} disabled={!canRedo} title={t("Redo")}>
           {layout.label(0, 1, `↪\u00a0${t("Redo")}`)}
         </Button>
-        <Button size="sm" style={layout.button} onClick={reset} disabled={!canReset} title={t("Reset all edits")}>
+        <Button size="sm" style={layout.reset} onClick={reset} disabled={!canReset} title={t("Reset all edits")}>
           {layout.label(0, 2, t("Reset"))}
         </Button>
       </Row>
@@ -112,15 +124,19 @@ export function EditActionsPanel() {
   );
 }
 
-/** Whether every row fits side by side, watching the dock's width and the
- *  labels' (Larger text resizes them). Until the dock lays the panel out, it
- *  keeps what it had. */
-function useStacked(labels: { readonly current: Labels }): boolean {
-  const [stacked, setStacked] = React.useState(false);
+/** How the rows fit: every row side by side, Reset below Undo and Redo, or
+ *  every button stacked, watching the dock's width and the labels' (Larger text
+ *  resizes them). Until the dock lays the panel out, it keeps what it had. */
+function useFit(labels: { readonly current: Labels }): Fit {
+  const [fit, setFit] = React.useState<Fit>("side");
   React.useLayoutEffect(() => {
     const measure = () => {
-      const fits = labels.current.map(rowFits);
-      if (!fits.includes(null)) setStacked(fits.includes(false));
+      const [global, local] = labels.current;
+      const whole = rowFits(global);
+      const pair = rowFits(global.slice(0, 2));
+      const localFits = rowFits(local);
+      if (whole === null || pair === null || localFits === null) return;
+      setFit(!localFits ? "stacked" : whole ? "side" : pair ? "resetBelow" : "stacked");
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
@@ -133,7 +149,7 @@ function useStacked(labels: { readonly current: Labels }): boolean {
     }
     return () => observer.disconnect();
   }, [labels]);
-  return stacked;
+  return fit;
 }
 
 /** Whether a row's buttons fit side by side in equal shares with one-line
